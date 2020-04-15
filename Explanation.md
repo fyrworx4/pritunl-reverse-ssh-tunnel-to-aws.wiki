@@ -1,0 +1,5 @@
+In short, we’ve installed Pritunl on an Ubuntu machine, set up and configured our AWS box, and set up a reverse SSH tunnel to forward the VPN traffic from the AWS box to the VPN server.
+
+By default, the configuration file has information including the IP address of the server’s public IP address as well as the port that we’re using to connect. In normal situations, when you use the default settings on the OpenVPN config file, you are hitting the router of the network that the VPN server is located in. And the router would be able to send those packets to the VPN server, due to its capability to route traffic.
+
+By changing our public IP address to our AWS box, our configuration file *thinks* that we’re connecting to the edge router, but we’re really not. So now we’re sending our VPN traffic to the AWS box, but the reverse SSH tunnel allows any packets with destination port 17129 hitting the AWS box to be forwarded to the VPN server with destination port 17129. The server will be listening on that port, and the connection goes through. So all of our VPN traffic that we’re sending is forwarded to the VPN server using the reverse SSH tunnel.

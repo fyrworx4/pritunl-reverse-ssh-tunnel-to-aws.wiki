@@ -86,3 +86,76 @@ Remember what port is being used for the server. Each time you create a server o
 Click “Add”, then “Attack Organization” on the top right. You should automatically see your organization being selected, and click “Attach” to finish the process.
 
 Finally, start the VPN server.
+
+## Configuring AWS Security Group
+
+Now that we know our port that the VPN server is listening to, we must open that up on the AWS instance. We do this through configuring Security Groups.
+
+Go back to your AWS Management Console, go to the panel on the left, scroll down to “Network & Security”, and select “Security Groups”. You can either make a new group but I’m going to use the one that was generated when I created my AWS machine.
+
+Once you’re in the page to edit your Security Group, click on “Edit inbound rules”. Then add a new rule for Custom TCP, and enter in your port number from the VPN server:
+
+Save the rules, go back to your instance, and make sure that your instance is using that Security Group by selecting your instance, clicking Actions > Networking > Change Security Groups. Select the Security Group you want to assign to that instance, and then select “Assign Security Groups”.
+
+## Configuring SSH on AWS
+
+Now it’s time to SSH into the AWS instance. Using your favorite terminal SSH into your AWS machine through its Elastic IP, and make sure that you’re using the SSH key as well.
+
+Once you’re SSH’d into your AWS machine, you want to edit the sshd_config file to set GatewayPorts to yes and to allow tunneling. In order to do so, do the following:
+
+`sudo nano /etc/ssh/sshd_config`
+
+Scroll near the bottom, uncomment GatewayPorts and set it to “yes”:
+
+`GatewayPorts yes`
+
+In the same section, uncomment PermitTunnel and set it to “yes”:
+
+`PermitTunnel yes`
+
+Hit Ctrl+X to save, Y to confirm, and Enter to exit the nano editor. Next, type in the command to restart the SSH server:
+
+`sudo systemctl restart sshd`
+
+## Creating Reverse SSH Tunnel on VPN Server to AWS Instance
+
+On the Ubuntu machine where Pritunl is installed, you would want to make a reverse SSH connection to the AWS instance. However, since we’ve set up SSH keys on AWS, we would need to download them onto our Ubuntu machine. You can do this anyway you like, such as through SCP, but I’m going to upload my file to file.io and download it on the Ubuntu machine.
+
+On Linux, usually SSH keys are stored in the .ssh folder within the home directory, but you can use SSH keys anywhere on the system. I’ll create a .ssh folder since my Ubuntu machine didn’t come with it.
+
+`mkdir .ssh`
+
+And since I downloaded the file from file.io, it will be downloaded to the Downloads folder. I’ll move the SSH key from the Downloads folder to the .ssh folder:
+
+`mv Downloads/aws-key.pem .ssh/aws-key.pem`
+
+Now that you have the SSH key installed, it’s time to set up the reverse SHH tunnel. Keep in mind that you’ll have to use the Elastic IP of your AWS machine.
+
+`sudo ssh -i .ssh/aws-key.pem -fN -R 17129:0.0.0.0:17129 ubuntu@<YOUR ELASTIC IP>`
+
+Here are what the flags mean:
+
+* -i: Identifies the private key to use for the SSH connection.
+* -f: Requests SSH to go to background.
+* -N: Do not execute remote commands.
+* -R: Specifies that the given port on the remote host (AWS) will be forwarded to the port on the local host (Ubuntu).
+
+In other words, this reverse SSH connection will cause any connecting with destination port 17129 going into the AWS box to be forwarded to the Ubuntu machine on port 17129. Since our Pritunl box is listening on 17129, this will allow VPN connections going into the AWS box to connect to our own VPN server.
+
+On the AWS machine, confirm that it is listening to 0.0.0.0:17129 by entering in this command:
+
+`netstat -tulpn`
+
+If you see that it’s listening for that port, then the reverse SSH tunnel is working.
+
+## Connecting to the VPN
+
+Now it is time to test our VPN connection! First make sure that you have OpenVPN installed on your computer. I’m using the OpenVPN community version which is linked here:
+
+[https://openvpn.net/community-downloads/](https://openvpn.net/community-downloads/)
+
+Once you’ve installed OpenVPN on your own machine, head back to your Ubuntu box. On the Pritunl management interface, go to “Users” and download the OpenVPN configuration file from the user:
+
+The config file will be inside a .tar package. Download it, save it, and transfer it to your computer. Again, I’m using file.io to transfer that file to my computer.
+
+Once you have it downloaded, extract the .ovpn file (your config file) to any location of your choosing. Right click the OpenVPN icon in the right side of your taskbar, import the file, and then connect to the VPN. You should see a window showing the status of the connection, and if it closes automatically, you should get a notification that you’ve successfully connected to the VPN.

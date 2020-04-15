@@ -1,4 +1,4 @@
-# Installation
+# Install Guide
 ## Requirements
 
 I’m using Ubuntu 18.04 to perform all of these steps.

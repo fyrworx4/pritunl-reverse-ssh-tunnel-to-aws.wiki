@@ -1,3 +1,14 @@
+## Table of Contents
+* Requirements
+* Installing Pritunl
+* Configuring an Instance on AWS
+* Configuring Elastic IPs
+* Configuring Pritunl
+* Configuring AWS Security Group
+* Configuring SSH Server on AWS
+* Creating Reverse SSH Tunnel from VPN Server to AWS Instance
+* Connecting to the VPN Server
+
 ## Requirements
 
 I’m using Ubuntu 18.04 to perform all of these steps.
@@ -124,7 +135,7 @@ Once you’re in the page to edit your Security Group, click on “Edit inbound 
 
 Save the rules, go back to your instance, and make sure that your instance is using that Security Group by selecting your instance, clicking Actions > Networking > Change Security Groups. Select the Security Group you want to assign to that instance, and then select “Assign Security Groups”.
 
-## Configuring SSH on AWS
+## Configuring SSH Server on AWS
 
 Now it’s time to SSH into the AWS instance. Using your favorite terminal SSH into your AWS machine through its Elastic IP, and make sure that you’re using the SSH key as well.
 
@@ -144,7 +155,7 @@ Hit Ctrl+X to save, Y to confirm, and Enter to exit the nano editor. Next, type 
 
 `sudo systemctl restart sshd`
 
-## Creating Reverse SSH Tunnel on VPN Server to AWS Instance
+## Creating Reverse SSH Tunnel from VPN Server to AWS Instance
 
 On the Ubuntu machine where Pritunl is installed, you would want to make a reverse SSH connection to the AWS instance. However, since we’ve set up SSH keys on AWS, we would need to download them onto our Ubuntu machine. You can do this anyway you like, such as through SCP, but I’m going to upload my file to file.io and download it on the Ubuntu machine.
 
@@ -175,7 +186,7 @@ On the AWS machine, confirm that it is listening to 0.0.0.0:17129 by entering in
 
 If you see that it’s listening for that port, then the reverse SSH tunnel is working.
 
-## Connecting to the VPN
+## Connecting to the VPN Server
 
 Now it is time to test our VPN connection! First make sure that you have OpenVPN installed on your computer. I’m using the OpenVPN community version which is linked here:
 
